@@ -941,7 +941,7 @@ body:not(.role-admin) .share-fab{display:none}
         </button>
       </div>
       <div style="text-align:center;margin-top:26px;color:var(--muted);font-size:12px;">
-        App version <b id="home-app-version">104</b> ·
+        App version <b id="home-app-version">0.01</b> ·
         <button type="button" class="more-toggle" style="display:inline;padding:6px 4px;font-size:12px;width:auto;" onclick="forceUpdateApp()">Update app now</button>
       </div>
     </div>
@@ -953,7 +953,7 @@ body:not(.role-admin) .share-fab{display:none}
     <div class="home-wrap">
       <div style="text-align:center;margin-bottom:22px;">
         <p style="color:var(--ink);font-size:17px;font-weight:800;">Log in to continue</p>
-        <p style="color:var(--muted);font-size:11px;margin-top:4px;opacity:.7;">App version 104</p>
+        <p style="color:var(--muted);font-size:11px;margin-top:4px;opacity:.7;" class="js-appver-line">App version 0.01</p>
       </div>
 
       <!-- Saved people on this device: one tap = in (Face / Fingerprint if on) -->
@@ -1479,7 +1479,7 @@ body:not(.role-admin) .share-fab{display:none}
       </div>
       <div class="settings-row">
         <span>App Version</span>
-        <span style="font-weight:700;" id="settings-app-version">v104</span>
+        <span style="font-weight:700;" id="settings-app-version">0.01</span>
       </div>
       <div class="settings-row">
         <span>Google Sheet Sync</span>
@@ -1917,8 +1917,15 @@ const EXPECTED_SCHEMA_VERSION = 7;
 // v96: this app's own version. Sent along with every data load (&v=) so the
 // server can note which version each phone runs; Esa sees it in Admin ->
 // Drivers -> "Phones & app version". Bump with the visible version number.
-const APP_VERSION = 104;
-document.addEventListener('DOMContentLoaded', ()=>{ const e=document.getElementById('settings-app-version'); if(e) e.textContent='v'+APP_VERSION; });
+const APP_VERSION = 105;   // internal build number (used for updates) — never shown
+// Shown to people: numbering restarted at 0.01 (build 105), +0.01 per update.
+const VER_BASE = 104;
+function verLabel_(n){ n = Number(n)||0; return n > VER_BASE ? ((n - VER_BASE)/100).toFixed(2) : 'old'; }
+document.addEventListener('DOMContentLoaded', ()=>{
+  const e=document.getElementById('settings-app-version'); if(e) e.textContent = verLabel_(APP_VERSION);
+  const h=document.getElementById('home-app-version'); if(h) h.textContent = verLabel_(APP_VERSION);
+  document.querySelectorAll('.js-appver-line').forEach(x=>x.textContent = 'App version ' + verLabel_(APP_VERSION));
+});
 let PHONE_VERSIONS = null;  // [{name, role, v, at}] — Admin phone only; null = not received
 let SCHEMA_OUTDATED = false;
 function updateSchemaBanner(){
@@ -3059,7 +3066,7 @@ function homeVersionLine_(name){
   const n = String(name||'').trim().toLowerCase();
   const d = PHONE_VERSIONS.filter(x=>x.role==='driver' && String(x.name||'').trim().toLowerCase()===n).sort((a,b)=>Number(b.at||0)-Number(a.at||0))[0];
   const v = d ? Number(d.v)||0 : 0;
-  const t = v>=APP_VERSION ? '✅ v'+v : (v>=95 ? '🔄 v'+v+' updating' : '⚠️ old app — tap Update');
+  const t = v>=APP_VERSION ? '✅ '+verLabel_(v) : (v>=95 ? '🔄 updating' : '⚠️ old app — tap Update');
   return `<small>${t}</small>`;
 }
 function netBalance(b){ return (Number(b.companyCash)||0) - (Number(b.driverOwed)||0); }
@@ -5379,16 +5386,16 @@ function renderPhoneVersions_(){
     // "on its way", not a problem — only an unreported phone needs a tap.
     const selfUpdating = !ok && v >= 95;
     if(!ok && !selfUpdating) anyOld = true;
-    const pill = ok ? `<span class="pv-pill pv-ok">✅ v${v}</span>`
-      : (selfUpdating ? `<span class="pv-pill pv-upd">🔄 v${v}</span>`
-      : (v ? `<span class="pv-pill pv-old">⚠️ v${v}</span>` : `<span class="pv-pill pv-old">⚠️ Old</span>`));
+    const pill = ok ? `<span class="pv-pill pv-ok">✅ ${verLabel_(v)}</span>`
+      : (selfUpdating ? `<span class="pv-pill pv-upd">🔄 ${v>VER_BASE?verLabel_(v):'updating'}</span>`
+      : `<span class="pv-pill pv-old">⚠️ Old</span>`);
     const sub = r.d ? ('Seen ' + pvAgo_(r.d.at) + (selfUpdating ? ' · updating by itself' : '')) : 'Not reported yet';
     const initial = escapeHtml(String(r.label).trim().charAt(0).toUpperCase() || '?');
     return `<div class="pv-row"><div class="pv-av">${initial}</div><div class="pv-nm"><b>${escapeHtml(r.label)}</b><div>${escapeHtml(sub)}</div></div>${pill}</div>`;
   }).join('');
   box.innerHTML = `<div class="pv-card">
     <div class="pv-h">📱 Phones &amp; app version</div>
-    <div class="pv-sub">Newest version: <b>v${APP_VERSION}</b> · each phone reports when it opens</div>
+    <div class="pv-sub">Newest version: <b>${verLabel_(APP_VERSION)}</b> · each phone reports when it opens</div>
     ${html}
     ${anyOld ? `<div class="pv-tip">⚠️ <b>Old version.</b> On that phone: open the app → menu → <b>Update app now</b>. After that it reports here and updates by itself from then on.</div>` : ''}
   </div>`;
