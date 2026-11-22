@@ -941,7 +941,7 @@ body:not(.role-admin) .share-fab{display:none}
         </button>
       </div>
       <div style="text-align:center;margin-top:26px;color:var(--muted);font-size:12px;">
-        App version <b id="home-app-version">103</b> ·
+        App version <b id="home-app-version">104</b> ·
         <button type="button" class="more-toggle" style="display:inline;padding:6px 4px;font-size:12px;width:auto;" onclick="forceUpdateApp()">Update app now</button>
       </div>
     </div>
@@ -953,7 +953,7 @@ body:not(.role-admin) .share-fab{display:none}
     <div class="home-wrap">
       <div style="text-align:center;margin-bottom:22px;">
         <p style="color:var(--ink);font-size:17px;font-weight:800;">Log in to continue</p>
-        <p style="color:var(--muted);font-size:11px;margin-top:4px;opacity:.7;">App version 103</p>
+        <p style="color:var(--muted);font-size:11px;margin-top:4px;opacity:.7;">App version 104</p>
       </div>
 
       <!-- Saved people on this device: one tap = in (Face / Fingerprint if on) -->
@@ -1479,7 +1479,7 @@ body:not(.role-admin) .share-fab{display:none}
       </div>
       <div class="settings-row">
         <span>App Version</span>
-        <span style="font-weight:700;" id="settings-app-version">v103</span>
+        <span style="font-weight:700;" id="settings-app-version">v104</span>
       </div>
       <div class="settings-row">
         <span>Google Sheet Sync</span>
@@ -1917,7 +1917,7 @@ const EXPECTED_SCHEMA_VERSION = 7;
 // v96: this app's own version. Sent along with every data load (&v=) so the
 // server can note which version each phone runs; Esa sees it in Admin ->
 // Drivers -> "Phones & app version". Bump with the visible version number.
-const APP_VERSION = 103;
+const APP_VERSION = 104;
 document.addEventListener('DOMContentLoaded', ()=>{ const e=document.getElementById('settings-app-version'); if(e) e.textContent='v'+APP_VERSION; });
 let PHONE_VERSIONS = null;  // [{name, role, v, at}] — Admin phone only; null = not received
 let SCHEMA_OUTDATED = false;
@@ -1957,12 +1957,16 @@ async function withRetry(attemptFn){
 // in flight at almost the same moment — the bar should only disappear once
 // EVERY in-flight request has actually finished, never just the first one.
 let _activeLoadCount = 0;
+// v104: background auto-refresh loads quietly (no "Loading…" banner every minute).
+let _quietLoad = false, _quietSkips = 0;
 function showLoadBar(){
+  if(_quietLoad){ _quietSkips++; return; }
   _activeLoadCount++;
   const el = document.getElementById('load-bar-wrap');
   if(el) el.style.display = 'block';
 }
 function hideLoadBar(){
+  if(_quietSkips>0){ _quietSkips--; return; }
   _activeLoadCount = Math.max(0, _activeLoadCount-1);
   if(_activeLoadCount===0){
     const el = document.getElementById('load-bar-wrap');
@@ -6370,6 +6374,31 @@ async function flushOutbox(manual){
 window.addEventListener('online', ()=>{ setTimeout(()=>flushOutbox(false), 800); });
 document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') setTimeout(()=>flushOutbox(false), 1500); });
 setInterval(()=>{ if(document.visibilityState==='visible') flushOutbox(false); }, 45000);
+// v104: while the app is open on a calm screen, fetch new entries every minute so a
+// driver's new purchase (or Esa's approval) shows up without touching anything.
+// Never while typing, never with a pop-up open, never on Buy/Pay / Cash In / Count.
+function dataSig_(){ return ALL_TXNS.length + '|' + ALL_TXNS.map(t=>t.id+(t.status||'')+(t.deleteRequested?'d':'')).join(','); }
+async function autoRefreshTick_(){
+  try{
+    if(document.visibilityState!=='visible' || !AUTH_TOKEN || !firstLoadDone || navigator.onLine===false) return;
+    const id = (document.querySelector('.screen.active')||{}).id || '';
+    if(['screen-home','screen-today','screen-approvals','screen-admin'].indexOf(id) < 0) return;
+    if(document.querySelector('.confirm-overlay.show, .detail-modal.show, #photo-modal.show')) return;
+    const hm = document.getElementById('home-menu'); if(hm && hm.style.display==='block') return;
+    const sm = document.getElementById('share-menu'); if(sm && sm.style.display==='block') return;
+    const ae = document.activeElement; if(ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
+    if(Date.now() - lastSuccessfulLoadAt < 50000) return;
+    const before = dataSig_();
+    let r; _quietLoad = true;
+    try{ r = await refreshAll(); } finally { _quietLoad = false; }
+    if(!r || !r.ok || dataSig_()===before) return;
+    const now = (document.querySelector('.screen.active')||{}).id || '';
+    if(now==='screen-today') renderTodayListBody();
+    else if(now==='screen-approvals') renderApprovalsScreen();
+    try{ updateTabbar(); }catch(e){}
+  }catch(e){}
+}
+setInterval(autoRefreshTick_, 60000);
 setTimeout(()=>flushOutbox(false), 4000);
 
 
