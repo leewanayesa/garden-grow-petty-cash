@@ -794,6 +794,25 @@ body.role-admin .section-title{font-weight:900!important;color:#12301e!important
 /* Inputs: rounded and soft */
 body.role-admin .field input,body.role-admin .field select,body.role-admin .field textarea,body.role-admin .filter-bar input,body.role-admin .filter-bar select{border-radius:14px!important;background:#f7f9f6!important;border:1.5px solid #dfe8e1!important}
 body.role-admin .btn:not(.primary):not([style*="color"]){color:#12301e}
+
+/* ===== v102: Admin = 3 pages (Home · Entries · Settings) ===== */
+body.role-admin #admin-action-tiles{display:none!important}
+body.role-admin #home-admin-link{display:none!important}
+#screen-admin .admin-tabs{display:none!important}
+body.role-admin #screen-today .bottom-bar{display:none!important}
+body.role-admin #hist-search-row{display:flex!important;padding:0 0 10px}
+.hx102-actions{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px;margin:0 0 10px}
+.hx102-actions button{border:0;border-radius:14px;padding:12px 4px;font-weight:900;font-size:13.5px;background:#f3f6f1;color:#12301e}
+.hx102-actions button.pri{background:#1b8a2f;color:#fff}
+.hub-item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:#f3f6f1;border-radius:18px;padding:15px 14px;margin-bottom:10px;font-family:inherit}
+.hub-item i{font-style:normal;font-size:24px;width:32px;text-align:center}
+.hub-item .n{flex:1;font-weight:900;font-size:16px;color:#12301e}.hub-item .n small{display:block;font-weight:600;font-size:12.5px;color:#5b7263;margin-top:2px}
+.hub-item .gt{color:#9aa89e;font-size:22px;font-weight:900}
+.hub-item.danger{background:#fff;border:1.5px solid #f0c9c4}.hub-item.danger .n{color:#b4382f}
+#admin-hub-back{display:none;margin:12px 16px 0;border:0;background:#f3f6f1;border-radius:14px;padding:10px 14px;font-weight:900;color:#14452c;font-size:14px}
+.drv-name small{display:block;font-size:11.5px;font-weight:700;color:#5b7263;margin-top:2px}
+body.role-admin .stile.ahero.low .stile-lbl,body.role-admin .stile.ahero .stile-lbl{color:rgba(255,255,255,.92)!important}
+body.role-admin #hist-search-btn{display:none!important}
 </style>
 </head>
 <body>
@@ -897,7 +916,7 @@ body.role-admin .btn:not(.primary):not([style*="color"]){color:#12301e}
         </button>
       </div>
       <div style="text-align:center;margin-top:26px;color:var(--muted);font-size:12px;">
-        App version <b id="home-app-version">101</b> ·
+        App version <b id="home-app-version">102</b> ·
         <button type="button" class="more-toggle" style="display:inline;padding:6px 4px;font-size:12px;width:auto;" onclick="forceUpdateApp()">Update app now</button>
       </div>
     </div>
@@ -909,7 +928,7 @@ body.role-admin .btn:not(.primary):not([style*="color"]){color:#12301e}
     <div class="home-wrap">
       <div style="text-align:center;margin-bottom:22px;">
         <p style="color:var(--ink);font-size:17px;font-weight:800;">Log in to continue</p>
-        <p style="color:var(--muted);font-size:11px;margin-top:4px;opacity:.7;">App version 101</p>
+        <p style="color:var(--muted);font-size:11px;margin-top:4px;opacity:.7;">App version 102</p>
       </div>
 
       <!-- Saved people on this device: one tap = in (Face / Fingerprint if on) -->
@@ -1153,6 +1172,7 @@ body.role-admin .btn:not(.primary):not([style*="color"]){color:#12301e}
          together) and search by text — a driver device never sees this, it
          always shows just its own entries same as before. -->
     <div id="hist-admin-controls" style="display:none;padding:12px 16px 0;">
+      <div class="hx102-actions"><button class="pri" onclick="generateHistoryStatement()">📄 PDF statement</button><button onclick="histWhatsApp()">📱 WhatsApp</button><button onclick="histExcel()">⬇ Excel</button></div>
       <div id="hist-driver-chips" style="display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;"></div>
       <select id="hist-driver-select" style="display:none;" onchange="onHistDriverSelectChange(this.value)">
         <option value="">All Drivers</option>
@@ -1257,7 +1277,7 @@ body.role-admin .btn:not(.primary):not([style*="color"]){color:#12301e}
   <div class="screen" id="screen-admin">
     <div class="topbar">
       <button class="back" onclick="goBack()">←</button>
-      <h1>⚙️ Admin</h1>
+      <h1>⚙️ Settings</h1>
       <div class="topbar-actions">
         <button class="icon-btn" onclick="refreshCurrentScreen()" title="Refresh">🔄</button>
         <button class="icon-btn" onclick="goHomeHard()" title="Home">🏠</button>
@@ -1273,8 +1293,17 @@ body.role-admin .btn:not(.primary):not([style*="color"]){color:#12301e}
       <button class="admin-tab" data-tab="settings" onclick="selectAdminTab('settings')">Settings</button>
     </div>
 
+    <button id="admin-hub-back" onclick="selectAdminTab('hub')">‹ All settings</button>
+    <!-- v102: Settings hub (replaces the row of 7 tabs) -->
+    <div class="admin-panel" data-panel="hub" style="padding-top:4px;">
+      <button class="hub-item" onclick="selectAdminTab('drivers')"><i>👥</i><span class="n">Drivers &amp; phones<small>Add, rename, passwords, app version</small></span><span class="gt">›</span></button>
+      <button class="hub-item" onclick="selectAdminTab('settings')"><i>🔔</i><span class="n">App settings<small>Alerts, categories, close a month, backup &amp; sync</small></span><span class="gt">›</span></button>
+      <button class="hub-item" onclick="selectAdminTab('dash')"><i>📊</i><span class="n">Totals &amp; self-test<small>All-time totals and the money-maths check</small></span><span class="gt">›</span></button>
+      <button class="hub-item" id="hub-reimb" style="display:none" onclick="selectAdminTab('reimb')"><i>💵</i><span class="n">Pay back old "own money"<small>Only for entries made before v101</small></span><span class="gt">›</span></button>
+      <button class="hub-item danger" onclick="logoutUser()"><i>🚪</i><span class="n">Log out</span></button>
+    </div>
     <!-- Dashboard -->
-    <div class="admin-panel active" data-panel="dash">
+    <div class="admin-panel" data-panel="dash">
       <div class="stat-card" style="margin-bottom:16px;">
         <div class="lbl">Driver</div>
         <div class="val" id="d-driver" style="font-size:18px;">—</div>
@@ -1424,7 +1453,7 @@ body.role-admin .btn:not(.primary):not([style*="color"]){color:#12301e}
       </div>
       <div class="settings-row">
         <span>App Version</span>
-        <span style="font-weight:700;" id="settings-app-version">v101</span>
+        <span style="font-weight:700;" id="settings-app-version">v102</span>
       </div>
       <div class="settings-row">
         <span>Google Sheet Sync</span>
@@ -1862,7 +1891,7 @@ const EXPECTED_SCHEMA_VERSION = 7;
 // v96: this app's own version. Sent along with every data load (&v=) so the
 // server can note which version each phone runs; Esa sees it in Admin ->
 // Drivers -> "Phones & app version". Bump with the visible version number.
-const APP_VERSION = 101;
+const APP_VERSION = 102;
 document.addEventListener('DOMContentLoaded', ()=>{ const e=document.getElementById('settings-app-version'); if(e) e.textContent='v'+APP_VERSION; });
 let PHONE_VERSIONS = null;  // [{name, role, v, at}] — Admin phone only; null = not received
 let SCHEMA_OUTDATED = false;
@@ -2903,14 +2932,13 @@ function renderHome(){
           <div class="ah-mini"><div><span>TODAY SPENT</span><b>${fmt(todaySpend)}</b></div><div><span>WAITING</span><b>${nWait}</b></div></div>
         </div>
       </div>
-      ${nWait ? `<button type="button" class="hm-strip amber" id="home-approvals-tile-wrap" onclick="goToApprovals()"><span>⏰ <b id="home-approvals-tile-badge">${nWait}</b> waiting for your approval</span><span>›</span></button>` : ''}
       ${countStripsHTML()}
       <div class="section-label">Drivers</div>
       <div class="driver-rows">` + DRIVER_NAMES.map(name=>{
       const b = driverBalances(name);
       return `<button class="driver-row${netBalance(b)<0?' low':''}" onclick="openHistory('${name}')">
         <div class="drv-avatar">${initials(name)}</div>
-        <div class="drv-name">${escapeHtml(name)}</div>
+        <div class="drv-name">${escapeHtml(name)}${homeVersionLine_(name)}</div>
         <div class="drv-amounts">
           <div class="drv-amt cash"><span class="lbl">${netLabelAdmin(netBalance(b))}</span><span class="val">${fmt(Math.abs(netBalance(b)))}</span></div>
         </div>
@@ -2926,6 +2954,7 @@ function renderHome(){
         <div class="drv-arrow">›</div>
       </button>` : '') + (formerDriverRecords().length ? `
       <button class="btn danger block" style="margin-top:8px;" onclick="deleteFormerDriverRecords()">🗑 Remove this row — delete old entries (${formerDriverRecords().length})</button>` : '') + `</div>
+      ${nWait ? `<div class="section-label" style="margin-top:18px;">⏰ Waiting for you (${nWait})</div><div id="home-approvals-inline">${buildApprovalsHTML()}</div>` : `<div class="section-label" style="margin-top:18px;">✅ Nothing waiting for approval</div>`}
     `;
   } else {
     const b = driverBalances(CURRENT_DRIVER_NAME);
@@ -2994,6 +3023,15 @@ function goAdminTab(tab){
 // what the driver holds in company cash, minus what the company owes him for
 // his own money. Minus = the company owes him; Cash In from Nizar/Esa brings
 // it back up by itself.
+// v102: small "app version" line under each driver on Admin Home.
+function homeVersionLine_(name){
+  if(!Array.isArray(PHONE_VERSIONS)) return '';
+  const n = String(name||'').trim().toLowerCase();
+  const d = PHONE_VERSIONS.filter(x=>x.role==='driver' && String(x.name||'').trim().toLowerCase()===n).sort((a,b)=>Number(b.at||0)-Number(a.at||0))[0];
+  const v = d ? Number(d.v)||0 : 0;
+  const t = v>=APP_VERSION ? '✅ v'+v : (v>=95 ? '🔄 v'+v+' updating' : '⚠️ old app — tap Update');
+  return `<small>${t}</small>`;
+}
 function netBalance(b){ return (Number(b.companyCash)||0) - (Number(b.driverOwed)||0); }
 function netLabel(n){ return n<0 ? 'Company owes you' : 'Cash in hand'; }
 function netLabelAdmin(n){ return n<0 ? 'Owed to driver' : 'Cash in hand'; }
@@ -3032,9 +3070,14 @@ function updateTabbar(){
   if(!show){ el.innerHTML=''; return; }
   const n = IS_ADMIN_DEVICE ? approvalsNeededCount() : 0;
   const tabs = [{k:'screen-home',ic:'🏠',l:'Home',f:'goHome()'}];
-  if(IS_ADMIN_DEVICE) tabs.push({k:'screen-approvals',ic:'✅',l:'Approvals',f:'goToApprovals()',b:n});
-  tabs.push({k:'screen-today',ic:'📋',l:'History',f:'openHistory()'});
-  if(IS_ADMIN_DEVICE) tabs.push({k:'screen-admin',ic:'👥',l:'Drivers',f:"goAdminTab('drivers')"});
+  // v102: Admin has just 3 pages — Home (approvals inside), Entries, Settings.
+  if(IS_ADMIN_DEVICE){
+    tabs[0].b = n;
+    tabs.push({k:'screen-today',ic:'📋',l:'Entries',f:'openHistory()'});
+    tabs.push({k:'screen-admin',ic:'⚙️',l:'Settings',f:'goAdmin()'});
+  } else {
+    tabs.push({k:'screen-today',ic:'📋',l:'History',f:'openHistory()'});
+  }
   el.innerHTML = tabs.map(t=>`<button type="button" class="tab${t.k===id?' on':''}" onclick="${t.f}"><span class="tic" aria-hidden="true">${t.ic}</span>${t.l}${t.b?`<span class="tb-badge">${t.b}</span>`:''}</button>`).join('');
 }
 // Push a NEW entry onto history (used when moving forward from Home into a screen)
@@ -3093,6 +3136,7 @@ async function refreshCurrentScreen(){
 // needed, and the link itself is hidden on Home whenever it's a driver login.
 function goAdmin(){
   pushScreen('screen-admin');
+  selectAdminTab('hub');
   refreshAdmin();
 }
 function goBack(){ history.back(); }
@@ -4304,7 +4348,7 @@ function openHistory(driverName){
     title.textContent = '📋 ' + histDriverFilter;
     statsBox.style.display = 'grid';
   } else {
-    title.textContent = '📋 History';
+    title.textContent = IS_ADMIN_DEVICE ? '📋 Entries' : '📋 History';
     statsBox.style.display = 'none';
   }
   pushScreen('screen-today');
@@ -4341,7 +4385,7 @@ function onHistDriverSelectChange(name){
     title.textContent = '📋 ' + (histDriverFilter==='__other__' ? 'Other' : histDriverFilter);
     statsBox.style.display = 'grid';
   } else {
-    title.textContent = '📋 History';
+    title.textContent = IS_ADMIN_DEVICE ? '📋 Entries' : '📋 History';
     statsBox.style.display = 'none';
   }
   const sel = document.getElementById('hist-driver-select'); if(sel) sel.value = histDriverFilter || '';
@@ -4731,6 +4775,32 @@ async function renderTodayList(){
   renderTodayListBody();
   return result;
 }
+// v102: entries currently in view on the Entries page (same dates + driver as the list).
+function histScopeTxns_(approvedOnlyFlag){
+  const {from, to} = getHistRange();
+  let rows = (approvedOnlyFlag ? approvedOnly(ALL_TXNS) : ALL_TXNS.slice()).filter(t=>t.date>=from && t.date<=to);
+  if(histDriverFilter==='__other__') rows = rows.filter(t=>!DRIVER_NAMES.includes((t.driver||'').trim()));
+  else if(histDriverFilter) rows = rows.filter(t=>(t.driver||'').trim()===histDriverFilter);
+  return rows;
+}
+function histWhatsApp(){
+  const {from, to, label} = getHistRange();
+  const base = histDriverFilter==='__other__' ? otherTxns() : (histDriverFilter ? txnsForDriver(histDriverFilter) : approvedOnly(ALL_TXNS));
+  const txns = base.filter(t=>t.date>=from && t.date<=to);
+  const opening = computeBalances(base.filter(t=>t.date<from));
+  const closing = computeBalances(base.filter(t=>t.date<=to));
+  const who = histDriverFilter ? ((histDriverFilter==='__other__'?'Other drivers':histDriverFilter) + '\n') : 'All drivers\n';
+  openWhatsApp(who + buildStatementText(label, from, to, txns, opening, closing));
+}
+function histExcel(){
+  const rows = histScopeTxns_(false).slice().sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
+  if(!rows.length){ toast('Nothing in this view to export'); return; }
+  const headers = ['Date','Time','Driver','Type','Category','Amount','Note','Supplier','Site','Status','Remarks'];
+  const out = [headers.join(',')];
+  rows.forEach(t=>out.push([t.date,t.time||'',t.driver||'',t.type,t.category||'',t.amount,t.note||'',t.supplier||'',t.site||'',t.status||'approved',t.remarks||''].map(csvEscape).join(',')));
+  downloadBlob(new Blob(['\ufeff'+out.join('\n')], {type:'text/csv'}), `petty-cash-${(histDriverFilter||'all').replace(/[^a-z0-9]+/gi,'-')}-${localDateStr()}.csv`);
+  toast('Excel file downloaded');
+}
 async function generateHistoryStatement(){
   const {from, to, label} = getHistRange();
   // Match whatever's currently on screen: if Admin has this filtered to one
@@ -4958,6 +5028,10 @@ function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':
 
 /* ================= ADMIN ================= */
 async function selectAdminTab(tab){
+  // v102: the hub lists the sections; every section has an "All settings" back link.
+  { const hb=document.getElementById('admin-hub-back'); if(hb) hb.style.display = (tab==='hub') ? 'none' : 'block';
+    const hr=document.getElementById('hub-reimb'); if(hr){ let owed=0; try{ DRIVER_NAMES.forEach(n=>{ owed += Math.max(0, Number(driverBalances(n).driverOwed)||0); }); }catch(e){} hr.style.display = owed>0 ? 'flex' : 'none'; }
+    if(tab==='hub') try{ window.scrollTo(0,0); }catch(e){} }
   document.querySelectorAll('.admin-tab').forEach(b=>b.classList.toggle('sel', b.dataset.tab===tab));
   document.querySelectorAll('.admin-panel').forEach(p=>p.classList.toggle('active', p.dataset.panel===tab));
   // Every tab that shows money or entries wants fresh data — but only a
@@ -5475,6 +5549,7 @@ async function refreshAfterAdminAction(){
   if(id==='screen-admin') return await refreshAdmin();
   if(id==='screen-today') return await renderTodayList();
   if(id==='screen-approvals'){ const r = await refreshAll(); renderApprovalsScreen(); return r; }
+  if(id==='screen-home'){ const r = await refreshAll(); try{ renderHome(); }catch(e){} return r; }
   return await refreshAll();
 }
 // Esa removes a REJECTED entry for good — gone from the sheet, so it also
