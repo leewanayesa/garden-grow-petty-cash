@@ -567,6 +567,7 @@ body.role-driver #screen-count .topbar .back,body.role-driver #screen-count .top
 .amount-box.s-warn{border-color:#e2b24a}
 .amount-box.s-over{border-color:#c0392b;background:#fff7f6}
 .amount-box.s-over input{color:#b4382f}
+#own-link{display:none!important} /* v101: no 'own money' button — balance can go below zero instead */
 .own-link{display:block;margin:0 auto 16px;border:0;background:none;color:#5d7a6c;font-size:13px;font-weight:700;text-decoration:underline;padding:8px}
 .own-link.on{color:#b4382f}
 #exp-warning button{display:none}
@@ -896,7 +897,7 @@ body.role-admin .btn:not(.primary):not([style*="color"]){color:#12301e}
         </button>
       </div>
       <div style="text-align:center;margin-top:26px;color:var(--muted);font-size:12px;">
-        App version <b id="home-app-version">100</b> ·
+        App version <b id="home-app-version">101</b> ·
         <button type="button" class="more-toggle" style="display:inline;padding:6px 4px;font-size:12px;width:auto;" onclick="forceUpdateApp()">Update app now</button>
       </div>
     </div>
@@ -908,7 +909,7 @@ body.role-admin .btn:not(.primary):not([style*="color"]){color:#12301e}
     <div class="home-wrap">
       <div style="text-align:center;margin-bottom:22px;">
         <p style="color:var(--ink);font-size:17px;font-weight:800;">Log in to continue</p>
-        <p style="color:var(--muted);font-size:11px;margin-top:4px;opacity:.7;">App version 100</p>
+        <p style="color:var(--muted);font-size:11px;margin-top:4px;opacity:.7;">App version 101</p>
       </div>
 
       <!-- Saved people on this device: one tap = in (Face / Fingerprint if on) -->
@@ -992,7 +993,7 @@ body.role-admin .btn:not(.primary):not([style*="color"]){color:#12301e}
 
       <div class="amt-chips" id="amt-chips"></div>
       <div class="cm" id="cash-meter"></div>
-      <button type="button" class="own-link" id="own-link" onclick="toggleOwn()">I paid with my own money</button>
+      <button type="button" class="own-link" id="own-link" onclick="toggleOwn()" style="display:none!important">I paid with my own money</button>
 
       <div class="msg-banner" id="exp-warning">
         <span id="exp-warning-text"></span>
@@ -1423,7 +1424,7 @@ body.role-admin .btn:not(.primary):not([style*="color"]){color:#12301e}
       </div>
       <div class="settings-row">
         <span>App Version</span>
-        <span style="font-weight:700;" id="settings-app-version">v100</span>
+        <span style="font-weight:700;" id="settings-app-version">v101</span>
       </div>
       <div class="settings-row">
         <span>Google Sheet Sync</span>
@@ -1861,7 +1862,7 @@ const EXPECTED_SCHEMA_VERSION = 7;
 // v96: this app's own version. Sent along with every data load (&v=) so the
 // server can note which version each phone runs; Esa sees it in Admin ->
 // Drivers -> "Phones & app version". Bump with the visible version number.
-const APP_VERSION = 100;
+const APP_VERSION = 101;
 document.addEventListener('DOMContentLoaded', ()=>{ const e=document.getElementById('settings-app-version'); if(e) e.textContent='v'+APP_VERSION; });
 let PHONE_VERSIONS = null;  // [{name, role, v, at}] — Admin phone only; null = not received
 let SCHEMA_OUTDATED = false;
@@ -2939,7 +2940,7 @@ function renderHome(){
     if(hero) hero.innerHTML = `<div class="ci-bar${net<0?' low':''}" id="cashLeftCard">
       <button type="button" class="ci-left" onclick="openCashCount()"><div class="ci-l" id="balLbl">💵 ${net<0?'COMPANY OWES YOU':'CASH IN HAND'}</div><div class="ci-v" id="cashLeftVal">${fmt(Math.abs(net)).replace('AED ','')}</div><div class="ci-t">Tap to count my cash ›</div></button>
       <button type="button" class="ci-right" onclick="openCashIn()"><span class="ci-ic">⬇</span><span class="ci-b">CASH IN</span></button></div>
-      <div class="ci-sub"><span>Owed to you: <b>${fmt(ow).replace('AED ','')}</b></span><span>Waiting: <b>${fmt(waitN).replace('AED ','')}</b></span></div>`;
+      <div class="ci-sub">${net<0 ? '<span style="color:#8f2a22;font-weight:800">Your next Cash In will cover this first</span>' : (ow>0 ? `<span>Owed to you: <b>${fmt(ow).replace('AED ','')}</b></span>` : '')}<span>Waiting: <b>${fmt(waitN).replace('AED ','')}</b></span></div>`;
   }
   const extra = document.getElementById('home-driver-extra');
   if(extra){
@@ -3531,11 +3532,22 @@ function driverFreeCash(){
   // (same figure the Home card shows). Display/check only — engine untouched.
   return Math.max(0, round2((Number(b.companyCash)||0) - (Number(b.driverOwed)||0) - waiting - outboxHeld_()));
 }
+// v101: same as driverFreeCash() but allowed to go below zero (company owes the driver).
+function driverCashSigned(){
+  const me = String(CURRENT_DRIVER_NAME||'').trim();
+  const b = driverBalances(CURRENT_DRIVER_NAME);
+  const waiting = ALL_TXNS.filter(t=>t.type==='expense' && t.status==='pending' && String(t.driver||'').trim()===me)
+    .reduce((sum,t)=>sum+txnCompanyPart(t),0)
+    + ALL_TXNS.filter(t=>t.type==='handover' && t.status==='pending' && String(t.driver||'').trim()===me)
+    .reduce((sum,t)=>sum+(Number(t.amount)||0),0);
+  return round2((Number(b.companyCash)||0) - (Number(b.driverOwed)||0) - waiting - outboxHeld_());
+}
+// v101: every purchase is company cash. Never split into "own money" by itself;
+// if it is more than the cash left, his balance simply goes below zero and the
+// next Cash In covers it automatically (the balance engine already does this).
 function computeExpenseSplit(amount){
-  const cash = driverFreeCash();
-  if(expState.own) return {company:0, me:round2(amount), mode:'me', cash};
-  const sp = autoSplit(amount, cash);
-  return {company:sp.company, me:sp.me, mode: sp.me<=0 ? 'company' : (sp.company<=0 ? 'me' : 'both'), cash};
+  const cash = driverCashSigned();
+  return {company:round2(amount), me:0, mode:'company', cash};
 }
 function updateCashMeter(){
   const box = document.getElementById('cash-meter');
@@ -3551,13 +3563,15 @@ function updateCashMeter(){
   }
   const sp = computeExpenseSplit(amount);
   let st = 'ok';
-  if(amount>0){ if(sp.me>0) st='over'; else if(Math.abs(sp.cash-amount)<0.005) st='warn'; }
+  if(amount>0){ if(amount > sp.cash + 0.004) st='over'; else if(Math.abs(sp.cash-amount)<0.005) st='warn'; }
   if(ab){ ab.classList.toggle('s-warn', st==='warn'); ab.classList.toggle('s-over', st==='over'); }
   let pill, bar, left, right;
+  let note = '';
   if(amount<=0){
     pill = `<span class="cm-pill" style="background:#dcefe2;color:#1f7a4d;">${hxSvg('check',14,3)}Company cash</span>`;
-    bar = `<div style="width:100%;background:#2e8b57;"></div>`;
-    left = 'Cash left'; right = hxNum(sp.cash);
+    bar = sp.cash<0 ? `<div style="width:100%;background:#c0392b;"></div>` : `<div style="width:100%;background:#2e8b57;"></div>`;
+    left = 'Cash left'; right = sp.cash<0 ? `<span style="color:#b4382f;font-weight:900">−${hxNum(-sp.cash)}</span>` : hxNum(sp.cash);
+    if(sp.cash<0) note = `Company owes you ${hxNum(-sp.cash)} — it comes back with your next Cash In.`;
   } else if(st==='ok'){
     const pct = sp.cash ? Math.min(100, Math.round(amount/sp.cash*100)) : 0;
     pill = `<span class="cm-pill" style="background:#dcefe2;color:#1f7a4d;">${hxSvg('check',14,3)}Company cash</span>`;
@@ -3568,12 +3582,16 @@ function updateCashMeter(){
     bar = `<div style="width:100%;background:#e2a12a;"></div>`;
     left = hxNum(amount)+' used'; right = 'Left 0';
   } else {
-    const gp = amount ? Math.round(sp.company/amount*100) : 0;
-    pill = `<span class="cm-pill" style="background:#fbe3df;color:#b4382f;">👛 +${hxNum(sp.me)} yours</span>`;
+    const after = round2(sp.cash - amount);
+    const gp = (amount && sp.cash>0) ? Math.round(sp.cash/amount*100) : 0;
+    pill = `<span class="cm-pill" style="background:#dcefe2;color:#1f7a4d;">${hxSvg('check',14,3)}Company cash</span>`;
     bar = `<div style="width:${gp}%;background:#2e8b57;"></div><div style="width:${100-gp}%;background:#c0392b;"></div>`;
-    left = `<span style="color:#1f7a4d;">${hxNum(sp.company)} company cash</span>`; right = `<span style="color:#b4382f;">${hxNum(sp.me)} your money</span>`;
+    left = 'Cash left ' + (sp.cash<0 ? '−'+hxNum(-sp.cash) : hxNum(sp.cash));
+    right = `<span style="color:#b4382f;font-weight:900">After this: −${hxNum(-after)}</span>`;
+    note = `Company will owe you ${hxNum(-after)} — it comes back with your next Cash In.`;
   }
-  box.innerHTML = `<div class="cm-top"><span>AED ${amount>0?hxNum(amount):'0'}</span>${pill}</div><div class="cm-bar">${bar}</div><div class="cm-l"><span>${left}</span><span>${right}</span></div>`;
+  box.innerHTML = `<div class="cm-top"><span>AED ${amount>0?hxNum(amount):'0'}</span>${pill}</div><div class="cm-bar">${bar}</div><div class="cm-l"><span>${left}</span><span>${right}</span></div>`
+    + (note ? `<div style="margin-top:8px;font-size:13px;font-weight:700;color:#8f2a22">${note}</div>` : '');
 }
 function onAmountInput(){
   const ae = document.getElementById('exp-amount');
