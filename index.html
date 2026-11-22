@@ -813,6 +813,31 @@ body.role-admin #hist-search-row{display:flex!important;padding:0 0 10px}
 .drv-name small{display:block;font-size:11.5px;font-weight:700;color:#5b7263;margin-top:2px}
 body.role-admin .stile.ahero.low .stile-lbl,body.role-admin .stile.ahero .stile-lbl{color:rgba(255,255,255,.92)!important}
 body.role-admin #hist-search-btn{display:none!important}
+
+/* ===== v103: Entries = receipts gallery (Admin) ===== */
+.gal{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
+.gal-it{position:relative;display:block;text-align:left;border:0;padding:0;border-radius:16px;overflow:hidden;background:#f3f6f1;font-family:inherit;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.gal-it.rej{opacity:.55}
+.gal-ph{height:112px;display:flex;align-items:center;justify-content:center;background:#e7efe9;overflow:hidden}
+.gal-ph img{width:100%;height:100%;object-fit:cover;display:block}
+.gal-ph .hx-th-fb,.gal-ph .photo-fail{font-size:30px}
+.gal-ph.no{flex-direction:column;gap:2px;background:repeating-linear-gradient(45deg,#f7f3e6,#f7f3e6 8px,#efe7cf 8px,#efe7cf 16px)}
+.gal-ph.no span{font-size:28px}.gal-ph.no b{font-size:11.5px;color:#8a6a1f;font-weight:900}
+.gal-ph.in{background:#dcefe2}.gal-ph.in span{font-size:34px}
+.gal-b{position:absolute;top:7px;left:7px;font-style:normal;font-size:11px;font-weight:900;border-radius:9px;padding:3px 7px}
+.gal-b.pend{background:#ffe9a8;color:#5a3d00}.gal-b.rej{background:#fbe3df;color:#8f2a22}
+.gal-tx{display:block;padding:7px 9px 9px}
+.gal-tx b{display:flex;justify-content:space-between;gap:6px;font-size:13.5px;font-weight:900;color:#12301e}
+.gal-tx .gt{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.gal-tx small{display:block;font-size:11px;color:#5b7263;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.gin{color:#1f7a4d}.gout{color:#b4382f;white-space:nowrap}
+.gal-h{display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:13px;color:#14452c;padding:12px 2px 8px}
+.gal-h.pend{background:#fff6d6;border-radius:12px;padding:10px 12px;margin:4px 0 10px;color:#5a3d00}.gal-h.pend span{font-size:11.5px;font-weight:700}
+.share-fab{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:30;border:0;background:#1b8a2f;color:#fff;border-radius:22px;padding:13px 18px;font-weight:900;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.28);font-family:inherit}
+#share-menu{position:fixed;right:16px;bottom:calc(140px + env(safe-area-inset-bottom));z-index:31;background:#fff;border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.28);padding:6px;min-width:210px}
+#share-menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:13px 12px;font-weight:800;font-size:15px;border-radius:10px;color:#12301e;font-family:inherit}
+#share-menu button:active{background:#f3f6f1}
+body:not(.role-admin) .share-fab{display:none}
 </style>
 </head>
 <body>
@@ -916,7 +941,7 @@ body.role-admin #hist-search-btn{display:none!important}
         </button>
       </div>
       <div style="text-align:center;margin-top:26px;color:var(--muted);font-size:12px;">
-        App version <b id="home-app-version">102</b> ·
+        App version <b id="home-app-version">103</b> ·
         <button type="button" class="more-toggle" style="display:inline;padding:6px 4px;font-size:12px;width:auto;" onclick="forceUpdateApp()">Update app now</button>
       </div>
     </div>
@@ -928,7 +953,7 @@ body.role-admin #hist-search-btn{display:none!important}
     <div class="home-wrap">
       <div style="text-align:center;margin-bottom:22px;">
         <p style="color:var(--ink);font-size:17px;font-weight:800;">Log in to continue</p>
-        <p style="color:var(--muted);font-size:11px;margin-top:4px;opacity:.7;">App version 102</p>
+        <p style="color:var(--muted);font-size:11px;margin-top:4px;opacity:.7;">App version 103</p>
       </div>
 
       <!-- Saved people on this device: one tap = in (Face / Fingerprint if on) -->
@@ -1172,7 +1197,8 @@ body.role-admin #hist-search-btn{display:none!important}
          together) and search by text — a driver device never sees this, it
          always shows just its own entries same as before. -->
     <div id="hist-admin-controls" style="display:none;padding:12px 16px 0;">
-      <div class="hx102-actions"><button class="pri" onclick="generateHistoryStatement()">📄 PDF statement</button><button onclick="histWhatsApp()">📱 WhatsApp</button><button onclick="histExcel()">⬇ Excel</button></div>
+      <button type="button" class="share-fab" onclick="toggleShareMenu_()">📤 Share ▾</button>
+      <div id="share-menu" style="display:none;"><button onclick="shareDo_(generateHistoryStatement)">📄 PDF statement</button><button onclick="shareDo_(histWhatsApp)">📱 WhatsApp summary</button><button onclick="shareDo_(histExcel)">⬇ Excel file</button></div>
       <div id="hist-driver-chips" style="display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;"></div>
       <select id="hist-driver-select" style="display:none;" onchange="onHistDriverSelectChange(this.value)">
         <option value="">All Drivers</option>
@@ -1453,7 +1479,7 @@ body.role-admin #hist-search-btn{display:none!important}
       </div>
       <div class="settings-row">
         <span>App Version</span>
-        <span style="font-weight:700;" id="settings-app-version">v102</span>
+        <span style="font-weight:700;" id="settings-app-version">v103</span>
       </div>
       <div class="settings-row">
         <span>Google Sheet Sync</span>
@@ -1891,7 +1917,7 @@ const EXPECTED_SCHEMA_VERSION = 7;
 // v96: this app's own version. Sent along with every data load (&v=) so the
 // server can note which version each phone runs; Esa sees it in Admin ->
 // Drivers -> "Phones & app version". Bump with the visible version number.
-const APP_VERSION = 102;
+const APP_VERSION = 103;
 document.addEventListener('DOMContentLoaded', ()=>{ const e=document.getElementById('settings-app-version'); if(e) e.textContent='v'+APP_VERSION; });
 let PHONE_VERSIONS = null;  // [{name, role, v, at}] — Admin phone only; null = not received
 let SCHEMA_OUTDATED = false;
@@ -4705,6 +4731,8 @@ function renderTodayListBody(){
   const fixList = IS_ADMIN_DEVICE ? [] : ALL_TXNS.filter(t=>t.status==='rejected' && t.type==='expense' && t.date>=cutoffStr).filter(matchQ).slice().reverse();
   const attIds = new Set(attention.concat(fixList).map(t=>t.id));
   const main = rows.filter(t=>histRcptFilter!=='all' || !attIds.has(t.id));
+  // v103: Admin sees Entries as a receipts gallery (photo first).
+  if(IS_ADMIN_DEVICE){ list.innerHTML = buildEntriesGallery_(histRcptFilter==='all' ? attention : [], main, q); return; }
   let html = '';
   if(histRcptFilter==='all'){
     if(fixList.length){
@@ -4765,6 +4793,55 @@ function renderTodayListBody(){
   }
   list.innerHTML = html;
 }
+// ---- v103: receipts gallery (Admin Entries page) ----
+function galCard_(t){
+  const kind = t.type, pend = t.status==='pending', rej = t.status==='rejected' || t.status==='void';
+  const drv = String(t.driver||'').trim() || '—', first = drv.split(/\s+/)[0];
+  const title = kind==='cash_in' ? 'Cash given' : kind==='reimbursement' ? 'Paid back' : kind==='handover' ? 'Handed over'
+    : String((CAT_MAP[t.category]||{lbl:t.category||'Expense'}).lbl).replace(/\s*\(write what\)\s*$/i,'');
+  const inflow = kind==='cash_in' || kind==='reimbursement';
+  const amt = (inflow ? '+' : '−') + hxNum(Number(t.amount)||0);
+  let pic;
+  if(t.photo) pic = `<div class="gal-ph"><img src="${escapeHtml(photoThumb(t.photo,400))}" data-tid="${t.id}" data-w="400" loading="lazy" alt="Receipt" onerror="photoFallback(this)"></div>`;
+  else if(inflow) pic = `<div class="gal-ph in"><span>💵</span></div>`;
+  else if(kind==='handover') pic = `<div class="gal-ph in"><span>🤝</span></div>`;
+  else pic = `<div class="gal-ph no"><span>${(CAT_MAP[t.category]||{}).ic||'🧾'}</span><b>No receipt</b></div>`;
+  const dl = t.date===localDateStr() ? 'Today' : (()=>{ const d=new Date(t.date+'T00:00:00'); return isNaN(d)?t.date:d.toLocaleDateString('en-GB',{day:'numeric',month:'short'}); })();
+  const site = String(t.site||'').trim().split('·')[0].trim();
+  const badge = pend ? '<i class="gal-b pend">⏰ Waiting</i>' : (t.deleteRequested ? '<i class="gal-b pend">🗑 Delete?</i>' : (rej ? '<i class="gal-b rej">✕ Rejected</i>' : ''));
+  return `<button type="button" class="gal-it${rej?' rej':''}" onclick="openDetail('${t.id}')">${pic}${badge}
+    <span class="gal-tx"><b><span class="gt">${escapeHtml(title)}</span><span class="${inflow?'gin':'gout'}">${amt}</span></b>
+    <small>${escapeHtml(first)} · ${escapeHtml(dl)}${site?' · '+escapeHtml(site):''}</small></span></button>`;
+}
+function buildEntriesGallery_(attention, main, q){
+  let html = '';
+  if(attention.length){
+    html += `<div class="gal-h pend">⏰ Waiting for your approval (${attention.length}) <span>tap to approve</span></div><div class="gal">${attention.map(galCard_).join('')}</div>`;
+  }
+  if(!main.length){
+    if(!attention.length) html += `<div class="empty-note">${q ? 'No entries match your search.' : (histRcptFilter==='none' ? 'Every purchase has a receipt. 🎉' : (histRcptFilter==='with' ? 'No receipt pictures yet.' : 'Nothing in this period.'))}</div>`;
+    return html;
+  }
+  let shown = main, more = false;
+  if(main.length > histLimit){ shown = main.slice(0, histLimit); more = true; }
+  // group by day: a slim header with the day's in/out, then the cards
+  let cur = null, buf = [], inn = 0, out = 0;
+  const today = localDateStr();
+  const flush = ()=>{ if(cur===null) return;
+    const lbl = cur===today ? 'Today' : hxDayLabel(cur);
+    html += `<div class="gal-h"><span>${escapeHtml(lbl)}${isLockedDate(cur)?' 🔒':''}</span><span>${inn?'<b class="gin">+'+hxNum(inn)+'</b> · ':''}<b class="gout">−${hxNum(out)}</b></span></div><div class="gal">${buf.join('')}</div>`; };
+  for(const t of shown){
+    if(t.date!==cur){ flush(); cur = t.date; buf = []; inn = 0; out = 0; }
+    buf.push(galCard_(t));
+    if(isApproved(t)){ if(t.type==='cash_in'||t.type==='reimbursement') inn += Number(t.amount)||0; else out += Number(t.amount)||0; }
+  }
+  flush();
+  if(more) html += `<div style="padding:14px 0 4px;"><button type="button" class="btn block" onclick="histShowMore()">Show more</button></div>`;
+  return html;
+}
+document.addEventListener('click', e=>{ const m=document.getElementById('share-menu'); if(m && m.style.display==='block' && !e.target.closest('#share-menu') && !e.target.closest('.share-fab')) m.style.display='none'; });
+function toggleShareMenu_(){ const m=document.getElementById('share-menu'); if(m) m.style.display = (m.style.display==='block'?'none':'block'); }
+function shareDo_(fn){ const m=document.getElementById('share-menu'); if(m) m.style.display='none'; try{ fn(); }catch(e){} }
 async function renderTodayList(){
   const list = document.getElementById('today-list');
   const result = await refreshAll();
@@ -4911,7 +4988,7 @@ function photoFallback(img){
   const n = (Number(img.dataset.n)||0) + 1;
   img.dataset.n = n;
   if(n < list.length){ img.src = list[n]; return; }
-  if(img.closest && img.closest('.hx-th')){
+  if(img.closest && (img.closest('.hx-th') || img.closest('.gal-ph'))){
     const fb = document.createElement('div'); fb.className = 'hx-th-fb'; fb.textContent = '🧾'; img.replaceWith(fb); return;
   }
   const box = document.createElement('div');
