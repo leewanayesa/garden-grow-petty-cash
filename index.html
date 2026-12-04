@@ -838,6 +838,14 @@ body.role-admin #hist-search-btn{display:none!important}
 #share-menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:13px 12px;font-weight:800;font-size:15px;border-radius:10px;color:#12301e;font-family:inherit}
 #share-menu button:active{background:#f3f6f1}
 body:not(.role-admin) .share-fab{display:none}
+
+/* v106: driver cash card — Cash in hand | After approval, side by side */
+.aa2{display:grid;grid-template-columns:1fr 1fr;align-items:end;margin:0 0 4px;text-align:left}
+.aa2>div{min-width:0;display:flex;flex-direction:column;justify-content:flex-end}
+.aa2>div+div{border-left:1px solid rgba(255,255,255,.3);padding-left:12px}
+.aa2-l{font-size:11px;font-weight:900;letter-spacing:.5px;line-height:1.25;min-height:2.5em;opacity:.92}
+.aa2-v{font-size:28px;font-weight:900;line-height:1.1;margin-top:2px}
+.aa2 .aft .aa2-l,.aa2 .aft .aa2-v{color:#ffe27a;opacity:1}
 </style>
 </head>
 <body>
@@ -941,7 +949,7 @@ body:not(.role-admin) .share-fab{display:none}
         </button>
       </div>
       <div style="text-align:center;margin-top:26px;color:var(--muted);font-size:12px;">
-        App version <b id="home-app-version">0.01</b> ·
+        App version <b id="home-app-version">0.02</b> ·
         <button type="button" class="more-toggle" style="display:inline;padding:6px 4px;font-size:12px;width:auto;" onclick="forceUpdateApp()">Update app now</button>
       </div>
     </div>
@@ -953,7 +961,7 @@ body:not(.role-admin) .share-fab{display:none}
     <div class="home-wrap">
       <div style="text-align:center;margin-bottom:22px;">
         <p style="color:var(--ink);font-size:17px;font-weight:800;">Log in to continue</p>
-        <p style="color:var(--muted);font-size:11px;margin-top:4px;opacity:.7;" class="js-appver-line">App version 0.01</p>
+        <p style="color:var(--muted);font-size:11px;margin-top:4px;opacity:.7;" class="js-appver-line">App version 0.02</p>
       </div>
 
       <!-- Saved people on this device: one tap = in (Face / Fingerprint if on) -->
@@ -1479,7 +1487,7 @@ body:not(.role-admin) .share-fab{display:none}
       </div>
       <div class="settings-row">
         <span>App Version</span>
-        <span style="font-weight:700;" id="settings-app-version">0.01</span>
+        <span style="font-weight:700;" id="settings-app-version">0.02</span>
       </div>
       <div class="settings-row">
         <span>Google Sheet Sync</span>
@@ -1917,7 +1925,7 @@ const EXPECTED_SCHEMA_VERSION = 7;
 // v96: this app's own version. Sent along with every data load (&v=) so the
 // server can note which version each phone runs; Esa sees it in Admin ->
 // Drivers -> "Phones & app version". Bump with the visible version number.
-const APP_VERSION = 105;   // internal build number (used for updates) — never shown
+const APP_VERSION = 106;   // internal build number (used for updates) — never shown
 // Shown to people: numbering restarted at 0.01 (build 105), +0.01 per update.
 const VER_BASE = 104;
 function verLabel_(n){ n = Number(n)||0; return n > VER_BASE ? ((n - VER_BASE)/100).toFixed(2) : 'old'; }
@@ -3003,10 +3011,21 @@ function renderHome(){
     const meN = String(CURRENT_DRIVER_NAME||'').trim();
     const waitN = ALL_TXNS.filter(t=>t.type==='expense' && t.status==='pending' && String(t.driver||'').trim()===meN).reduce((x,t)=>x+txnCompanyPart(t),0)
       + ALL_TXNS.filter(t=>t.type==='handover' && t.status==='pending' && String(t.driver||'').trim()===meN).reduce((x,t)=>x+(Number(t.amount)||0),0);
+    // v106: "After approval" = what he will have once Esa approves everything waiting
+    // (waiting buys/hand-overs come off, a waiting Cash In is added).
+    const pendMine = ALL_TXNS.filter(t=>t.status==='pending' && String(t.driver||'').trim()===meN && ['expense','handover','cash_in'].indexOf(t.type)>=0);
+    const pendIn = pendMine.filter(t=>t.type==='cash_in').reduce((x,t)=>x+(Number(t.amount)||0),0);
+    const afterAppr = round2(net - waitN + pendIn);
+    const hasWait = pendMine.length > 0;
+    const sgn = n => (n<0 ? '−' : '') + fmt(Math.abs(n)).replace('AED ','');
+    const cashTop = hasWait
+      ? `<div class="aa2"><div><div class="aa2-l">💵 ${net<0?'COMPANY<br>OWES YOU':'CASH<br>IN HAND'}</div><div class="aa2-v" id="cashLeftVal">${fmt(Math.abs(net)).replace('AED ','')}</div></div><div class="aft"><div class="aa2-l">⏰ AFTER<br>APPROVAL</div><div class="aa2-v" id="afterApprVal">${sgn(afterAppr)}</div></div></div>`
+      : `<div class="ci-l" id="balLbl">💵 ${net<0?'COMPANY OWES YOU':'CASH IN HAND'}</div><div class="ci-v" id="cashLeftVal">${fmt(Math.abs(net)).replace('AED ','')}</div>`;
+    const waitTxt = hasWait ? `<span>${pendMine.length} ${pendMine.length===1?'entry':'entries'} waiting${waitN?': <b>'+fmt(waitN).replace('AED ','')+'</b>':''}</span>` : '';
     if(hero) hero.innerHTML = `<div class="ci-bar${net<0?' low':''}" id="cashLeftCard">
-      <button type="button" class="ci-left" onclick="openCashCount()"><div class="ci-l" id="balLbl">💵 ${net<0?'COMPANY OWES YOU':'CASH IN HAND'}</div><div class="ci-v" id="cashLeftVal">${fmt(Math.abs(net)).replace('AED ','')}</div><div class="ci-t">Tap to count my cash ›</div></button>
+      <button type="button" class="ci-left" onclick="openCashCount()">${cashTop}<div class="ci-t">Tap to count my cash ›</div></button>
       <button type="button" class="ci-right" onclick="openCashIn()"><span class="ci-ic">⬇</span><span class="ci-b">CASH IN</span></button></div>
-      <div class="ci-sub">${net<0 ? '<span style="color:#8f2a22;font-weight:800">Your next Cash In will cover this first</span>' : (ow>0 ? `<span>Owed to you: <b>${fmt(ow).replace('AED ','')}</b></span>` : '')}<span>Waiting: <b>${fmt(waitN).replace('AED ','')}</b></span></div>`;
+      <div class="ci-sub">${net<0 ? '<span style="color:#8f2a22;font-weight:800">Your next Cash In will cover this first</span>' : (ow>0 ? `<span>Owed to you: <b>${fmt(ow).replace('AED ','')}</b></span>` : '')}${waitTxt}</div>`;
   }
   const extra = document.getElementById('home-driver-extra');
   if(extra){
